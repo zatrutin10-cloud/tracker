@@ -1,1 +1,311 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#4CAF50">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Мой день</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #f5f5f5;
+    padding: 16px;
+    max-width: 480px;
+    margin: 0 auto;
+    padding-bottom: 90px;
+    color: #333;
+  }
+  h1 { font-size: 22px; margin-bottom: 16px; }
+  .card {
+    background: white;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+  .card h2 { font-size: 16px; color: #666; margin-bottom: 10px; }
+  .big-num { font-size: 32px; font-weight: 700; }
+  .sub { font-size: 13px; color: #999; }
+  .bar {
+    height: 8px;
+    background: #e0e0e0;
+    border-radius: 4px;
+    margin: 8px 0;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    background: #4CAF50;
+    border-radius: 4px;
+    transition: width 0.3s;
+  }
+  .bar-fill.cal { background: #FF9800; }
+  button {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    background: #4CAF50;
+    color: white;
+    margin-right: 8px;
+    margin-top: 8px;
+    min-height: 44px;
+  }
+  button:active { opacity: 0.7; }
+  button.secondary { background: #e0e0e0; color: #333; }
+  button.small { padding: 10px 14px; font-size: 14px; }
+  button.warn { background: #FF9800; }
+  input, select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    font-size: 15px;
+    margin-top: 8px;
+    font-family: inherit;
+    background: white;
+  }
+  input:focus, select:focus { outline: 2px solid #4CAF50; border-color: transparent; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row > * { flex: 1; min-width: 0; }
+  .row input, .row select { margin-top: 0; }
+  .event-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #eee;
+    font-size: 14px;
+  }
+  .event-item:last-child { border-bottom: none; }
+  .event-time { color: #4CAF50; font-weight: 600; margin-right: 8px; }
+  .del { color: #f44336; background: none; padding: 6px 10px; font-size: 20px; margin: 0; min-height: auto; }
+  .empty { color: #bbb; font-size: 14px; text-align: center; padding: 12px; }
+  .food-item { display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px; }
+  .hint { font-size: 11px; color: #aaa; margin-top: 4px; }
+</style>
+</head>
+<body>
 
+<h1>📅 Мой день</h1>
+
+<div class="card">
+  <h2>💧 Вода</h2>
+  <div class="big-num" id="waterDisplay">0 / 8 стаканов</div>
+  <div class="bar"><div class="bar-fill" id="waterBar" style="width:0%"></div></div>
+  <div class="sub" id="waterSub">0 мл</div>
+  <div>
+    <button onclick="addWater(1)">+1 стакан (250мл)</button>
+    <button class="secondary" onclick="addWater(2)">+0.5л</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>🍽 Калории</h2>
+  <div class="big-num" id="calDisplay">0 / 2200</div>
+  <div class="bar"><div class="bar-fill cal" id="calBar" style="width:0%"></div></div>
+  <div class="row" style="margin-top:10px">
+    <select id="foodSelect"></select>
+    <input type="number" id="foodWeight" placeholder="вес, г" style="width:90px">
+    <button class="small" onclick="addFoodFromBase()">Добавить</button>
+  </div>
+  <div class="hint">Если блюда нет в списке — введите ккал на 100 г вручную:</div>
+  <div class="row" style="margin-top:6px">
+    <input type="text" id="foodName" placeholder="Название">
+    <input type="number" id="foodCal100" placeholder="ккал/100г" style="width:110px">
+    <button class="small secondary" onclick="addFoodManual()">Добавить</button>
+  </div>
+  <div id="foodList" style="margin-top:10px"></div>
+</div>
+
+<div class="card">
+  <h2>⏰ События на сегодня</h2>
+  <div class="row">
+    <input type="time" id="eventTime" style="width:110px">
+    <input type="text" id="eventText" placeholder="Что сделать" style="flex:1">
+    <button class="small" onclick="addEvent()">Добавить</button>
+  </div>
+  <div id="eventList" style="margin-top:10px"></div>
+</div>
+
+<div class="card">
+  <h2>🔔 Напоминания</h2>
+  <div class="sub" id="notifStatus">Проверяю...</div>
+  <button class="warn" onclick="enableNotifications()">Включить уведомления</button>
+  <div class="hint">Уведомления приходят, пока приложение открыто или в фоне.</div>
+</div>
+
+<div class="card">
+  <h2>📊 Итог дня</h2>
+  <div id="stats" class="sub"></div>
+</div>
+
+<script>
+const STORAGE_KEY = 'dailyTracker_v2';
+
+const FOOD_DB = {
+  'Гречка': 110, 'Рис': 130, 'Овсянка': 68, 'Борщ': 55, 'Пельмени': 220,
+  'Куриная грудка': 165, 'Куриное бедро': 210, 'Говядина': 250, 'Свинина': 350,
+  'Рыба (треска)': 82, 'Яйцо': 155, 'Творог 5%': 121, 'Сыр': 350,
+  'Молоко 2.5%': 52, 'Кефир 2.5%': 50, 'Йогурт': 60, 'Хлеб белый': 265,
+  'Хлеб черный': 210, 'Макароны': 150, 'Картофель': 77, 'Морковь': 41,
+  'Огурец': 15, 'Помидор': 18, 'Капуста': 25, 'Яблоко': 52, 'Банан': 89,
+  'Апельсин': 47, 'Груша': 57, 'Виноград': 69, 'Масло сливочное': 717,
+  'Масло растительное': 899, 'Сахар': 399, 'Мед': 304, 'Шоколад': 546,
+  'Кофе с молоком': 35, 'Чай без сахара': 1
+};
+
+function today() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { water: 0, foods: [], events: [], date: today(), notified: {} };
+    const d = JSON.parse(raw);
+    if (d.date !== today()) return { water: 0, foods: [], events: [], date: today(), notified: {} };
+    if (!d.notified) d.notified = {};
+    return d;
+  } catch (e) {
+    return { water: 0, foods: [], events: [], date: today(), notified: {} };
+  }
+}
+
+function saveData() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+}
+
+let data = loadData();
+
+const sel = document.getElementById('foodSelect');
+Object.keys(FOOD_DB).sort().forEach(name => {
+  const opt = document.createElement('option');
+  opt.value = name;
+  opt.textContent = name;
+  sel.appendChild(opt);
+});
+
+function addWater(cups) { data.water += cups; saveData(); render(); }
+
+function addFoodFromBase() {
+  const name = document.getElementById('foodSelect').value;
+  const weight = parseInt(document.getElementById('foodWeight').value);
+  if (!name || !weight || weight <= 0) return;
+  const cal = Math.round(FOOD_DB[name] * weight / 100);
+  data.foods.push({ name: `${name} ${weight}г`, cal });
+  saveData();
+  document.getElementById('foodWeight').value = '';
+  render();
+}
+
+function addFoodManual() {
+  const name = document.getElementById('foodName').value.trim();
+  const cal100 = parseInt(document.getElementById('foodCal100').value);
+  const weight = parseInt(document.getElementById('foodWeight').value) || 100;
+  if (!name || !cal100 || cal100 <= 0) return;
+  const cal = Math.round(cal100 * weight / 100);
+  data.foods.push({ name: `${name} ${weight}г`, cal });
+  saveData();
+  document.getElementById('foodName').value = '';
+  document.getElementById('foodCal100').value = '';
+  document.getElementById('foodWeight').value = '';
+  render();
+}
+
+function addEvent() {
+  const time = document.getElementById('eventTime').value;
+  const text = document.getElementById('eventText').value.trim();
+  if (!time || !text) return;
+  data.events.push({ time, text, id: Date.now() });
+  data.events.sort((a, b) => a.time.localeCompare(b.time));
+  saveData();
+  document.getElementById('eventTime').value = '';
+  document.getElementById('eventText').value = '';
+  render();
+}
+
+function deleteEvent(idx) {
+  const ev = data.events[idx];
+  if (ev && ev.id) delete data.notified[ev.id];
+  data.events.splice(idx, 1);
+  saveData();
+  render();
+}
+
+function render() {
+  const waterGoal = 8;
+  const cups = data.water;
+  document.getElementById('waterDisplay').textContent = `${cups} / ${waterGoal} стаканов`;
+  document.getElementById('waterBar').style.width = Math.min(100, cups / waterGoal * 100) + '%';
+  document.getElementById('waterSub').textContent = `${cups * 250} мл`;
+
+  const calGoal = 2200;
+  const totalCal = data.foods.reduce((s, f) => s + f.cal, 0);
+  document.getElementById('calDisplay').textContent = `${totalCal} / ${calGoal}`;
+  document.getElementById('calBar').style.width = Math.min(100, totalCal / calGoal * 100) + '%';
+
+  const foodEl = document.getElementById('foodList');
+  foodEl.innerHTML = data.foods.length === 0
+    ? '<div class="empty">Пока ничего не записано</div>'
+    : data.foods.map(f => `<div class="food-item"><span>${f.name}</span><span>${f.cal} ккал</span></div>`).join('');
+
+  const eventEl = document.getElementById('eventList');
+  eventEl.innerHTML = data.events.length === 0
+    ? '<div class="empty">Сегодня событий нет</div>'
+    : data.events.map((e, i) => `<div class="event-item"><span><span class="event-time">${e.time}</span>${e.text}</span><button class="del" onclick="deleteEvent(${i})">×</button></div>`).join('');
+
+  document.getElementById('stats').innerHTML =
+    `💧 ${cups} стаканов (${cups * 250}мл) · 🍽 ${totalCal} ккал · ⏰ ${data.events.length} событий`;
+}
+
+function enableNotifications() {
+  if (!('Notification' in window)) {
+    document.getElementById('notifStatus').textContent = 'Браузер не поддерживает уведомления';
+    return;
+  }
+  Notification.requestPermission().then(perm => {
+    if (perm === 'granted') {
+      document.getElementById('notifStatus').textContent = '✅ Уведомления включены';
+      new Notification('Мой день', { body: 'Уведомления работают!', icon: 'icon-192.png' });
+    } else {
+      document.getElementById('notifStatus').textContent = '❌ Уведомления запрещены';
+    }
+  });
+}
+
+function checkEvents() {
+  const now = new Date();
+  const hhmm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  data.events.forEach(ev => {
+    if (ev.time === hhmm && !data.notified[ev.id]) {
+      data.notified[ev.id] = true;
+      saveData();
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('⏰ ' + ev.time, { body: ev.text, icon: 'icon-192.png', tag: 'ev-' + ev.id });
+      }
+    }
+  });
+}
+
+setInterval(checkEvents, 30000);
+
+render();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
